@@ -1,0 +1,13 @@
+# Backs up every Longhorn volume that has no job of its own.
+apiVersion: longhorn.io/v1beta2
+kind: RecurringJob
+metadata:
+  name: daily-backup
+  namespace: longhorn-system
+spec:
+  task: backup
+  cron: "0 19 * * *" # UTC: 02:00 in Bangkok
+  groups: [default]
+  retentionPolicy: count-based
+  retain: 7
+  concurrency: 1

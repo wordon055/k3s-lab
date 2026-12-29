@@ -1,0 +1,24 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: longhorn-backup
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/wordon055/k3s-lab.git
+    targetRevision: main
+    path: apps/longhorn-backup
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: longhorn-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry: # on a new cluster, wait until Longhorn itself is installed
+      limit: 10
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m
