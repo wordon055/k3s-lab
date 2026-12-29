@@ -26,7 +26,9 @@ flowchart LR
 
 - **Self-healing:** deleting the Uptime Kuma deployment by hand. Argo CD recreated it, ready in 12 seconds.
 - **Node failure:** hard-stopping the VM that ran Uptime Kuma. The pod and its volume came up
-  on another node by themselves, within 10 minutes.
+  on another node by themselves, within 10 minutes, with the monitors still there.
+- **Backup and restore:** `scripts/restore-test.sh` backs up Uptime Kuma to NFS and restores it
+  as a separate copy. The copy came up with the same account and monitors.
 
 ## Build it
 
@@ -84,5 +86,6 @@ Using a fork? Change `repoURL` in `argocd/uptime-kuma.yaml` first.
 
 - All three VMs run on one Proxmox node, so losing that node takes down the lab.
 - Uptime Kuma runs as a single pod, so it is down while it moves.
-- Three Longhorn copies are not a backup. Backup and restore come next.
+- The backup target (`backuptargets.longhorn.io/default`) is set by hand, because its address is not kept in this public repo.
+- `scripts/bootstrap.sh` has not yet been run from start to finish on new VMs.
 - Argo CD uses its self-signed certificate.
