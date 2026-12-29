@@ -2,3 +2,5 @@
 *.tfstate*
 *.tfvars
 kubeconfig*
+sealed-secrets-keys/
+*.key

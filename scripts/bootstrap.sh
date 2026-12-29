@@ -66,6 +66,14 @@ kubectl wait -n argocd --for=condition=Available deploy --all --timeout=600s
 kubectl patch svc argocd-server -n argocd \
   -p '{"spec":{"type":"NodePort","ports":[{"name":"https","port":443,"nodePort":30443}]}}'
 
+export SEALED_KEY=${SEALED_KEY:-$HOME/sealed-secrets-keys/k3s-lab.yaml}
+if [ -s "$SEALED_KEY" ]; then
+  echo "== Sealed Secrets key" # before the apps, so the controller starts with it
+  scripts/sealed-key.sh restore
+else
+  echo "WARNING: no key at $SEALED_KEY, so SealedSecrets already in this repo will not open" >&2
+fi
+
 echo "== apps"
 kubectl apply -f argocd/
 

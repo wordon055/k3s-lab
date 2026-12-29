@@ -21,6 +21,7 @@ flowchart LR
 | `scripts/bootstrap.sh` | From new VMs to k3s + Argo CD |
 | `argocd/` | One Argo CD application per app |
 | `apps/` | Kubernetes manifests |
+| `certs/` | Public certificate that encrypts secrets (safe to share) |
 
 ## What was tested
 
@@ -80,7 +81,24 @@ cd ..
 scripts/bootstrap.sh 10.0.0.21 10.0.0.22 10.0.0.23
 ```
 
-Using a fork? Change `repoURL` in `argocd/uptime-kuma.yaml` first.
+Using a fork? Change `repoURL` in the files under `argocd/` that point to this repo first.
+
+## Secrets
+
+[Sealed Secrets](https://github.com/bitnami/sealed-secrets) keeps secrets in this public repo
+in encrypted form. Only the private key in the cluster can open them.
+
+```bash
+scripts/seal.sh <namespace> <secret name> <key> apps/<app>/<file>.yaml   # asks for the value, then commit the file
+scripts/sealed-key.sh backup    # save the private key outside the cluster
+scripts/sealed-key.sh check     # prove the saved key opens every SealedSecret here
+```
+
+`scripts/bootstrap.sh` puts the saved key into a new cluster before it installs the apps.
+Without that key, the encrypted files here cannot be opened and must be made again.
+
+Using a fork? Seal your own values: replace `certs/sealed-secrets.pem` with the output of
+`kubeseal --fetch-cert`.
 
 ## Limits
 
