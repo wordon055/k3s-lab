@@ -12,6 +12,7 @@ flowchart LR
   argo --> k3s
   k3s --> lh[Longhorn, 3 copies]
   k3s --> kuma[Uptime Kuma]
+  k3s --> falco[Falco, watches every node]
   kuma --> lh
 ```
 

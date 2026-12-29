@@ -1,0 +1,35 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: falco
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://falcosecurity.github.io/charts
+    chart: falco
+    targetRevision: 9.2.2
+    helm:
+      valuesObject:
+        tty: true # show alerts in the log right away
+        driver:
+          kind: modern_ebpf # no kernel module to build on the nodes
+        resources: # small lab nodes; the chart default limit is 1 GiB
+          requests:
+            cpu: 100m
+            memory: 256Mi
+          limits:
+            memory: 768Mi
+        falcoctl:
+          artifact:
+            follow:
+              enabled: false # rules change only when this file or the pod does
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: falco
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
