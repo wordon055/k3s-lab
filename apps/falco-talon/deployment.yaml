@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: falco-talon
+  namespace: falco
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: falco-talon
+  template:
+    metadata:
+      labels:
+        app: falco-talon
+    spec:
+      serviceAccountName: falco-talon
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1234
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: falco-talon
+          image: docker.io/falcosecurity/falco-talon:0.3.0
+          args: [server, -c, /etc/falco-talon/config.yaml, -r, /etc/falco-talon/rules.yaml]
+          ports:
+            - name: http
+              containerPort: 2803
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 20m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: config
+              mountPath: /etc/falco-talon
+      volumes:
+        - name: config
+          configMap:
+            name: falco-talon
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: falco-talon
+  namespace: falco
+spec:
+  selector:
+    app: falco-talon
+  ports:
+    - name: http
+      port: 2803
+      targetPort: http

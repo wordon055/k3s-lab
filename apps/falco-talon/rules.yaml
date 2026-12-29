@@ -1,0 +1,12 @@
+- rule: Kill pods that run a dropped binary
+  match:
+    rules:
+      - Drop and execute new binary in container
+    output_fields:
+      - k8s.ns.name=victim # role.yaml enforces the same limit
+  actions:
+    - action: Terminate the pod
+      actionner: kubernetes:terminate
+      parameters:
+        grace_period_seconds: 1
+        ignore_standalone_pods: false

@@ -1,0 +1,39 @@
+# Talon may delete pods in the "victim" namespace and nowhere else.
+# (The official chart lets it delete namespaces, secrets and more in the whole cluster.)
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: victim
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: falco-talon
+  namespace: falco
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: falco-talon
+  namespace: victim
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get, delete]
+  - apiGroups: [apps]
+    resources: [replicasets]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: falco-talon
+  namespace: victim
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: falco-talon
+subjects:
+  - kind: ServiceAccount
+    name: falco-talon
+    namespace: falco

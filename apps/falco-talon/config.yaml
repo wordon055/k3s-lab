@@ -1,0 +1,8 @@
+listen_address: 0.0.0.0
+listen_port: 2803
+log_format: text
+watch_rules: false # a change here creates a new ConfigMap, which restarts Talon
+deduplication:
+  leader_election: false # one replica
+  time_window_seconds: 5
+default_notifiers: [] # results are in the Talon log

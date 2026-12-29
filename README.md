@@ -13,6 +13,7 @@ flowchart LR
   k3s --> lh[Longhorn, 3 copies]
   k3s --> kuma[Uptime Kuma]
   k3s --> falco[Falco, watches every node]
+  falco -->|alerts| talon[Falco Talon, kills hacked test pods]
   kuma --> lh
 ```
 
@@ -31,6 +32,12 @@ flowchart LR
   on another node by themselves, within 10 minutes, with the monitors still there.
 - **Backup and restore:** `scripts/restore-test.sh` backs up Uptime Kuma to NFS and restores it
   as a separate copy. The copy came up with the same account and monitors.
+
+## Threat detection
+
+Falco reports suspicious behaviour in every container. Falco Talon reacts: when a pod runs a
+program that was not in its image, Talon deletes that pod. Its account can only delete pods in
+the `victim` namespace, so a wrong rule cannot remove a real app.
 
 ## Build it
 

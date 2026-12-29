@@ -20,6 +20,11 @@ spec:
             memory: 256Mi
           limits:
             memory: 768Mi
+        falco:
+          json_output: true # Talon reads JSON
+          http_output:
+            enabled: true
+            url: http://falco-talon:2803/
         falcoctl:
           artifact:
             follow:
