@@ -1,0 +1,14 @@
+# Copy to terraform.tfvars and fill in. terraform.tfvars is ignored by git.
+endpoint    = "https://10.0.0.11:8006/"
+node        = "pve1"      # the node that holds the template
+storage     = "local-lvm"
+bridge      = "vmbr0"
+gateway     = "10.0.0.1"
+template_id = 9000
+# vlan      = 100
+
+vms = {
+  k3s-1 = "10.0.0.21/24"
+  k3s-2 = "10.0.0.22/24"
+  k3s-3 = "10.0.0.23/24"
+}
