@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Back up Uptime Kuma now, then restore that backup into a separate copy.
+# Restore a backup of Uptime Kuma into a separate copy, to prove that the backup works.
 # The running Uptime Kuma is not touched.
-#   scripts/restore-test.sh          back up and start the copy on port 30302
-#   scripts/restore-test.sh clean    remove the copy (the backup stays)
+#   scripts/restore-test.sh                  back up now and start the copy on port 30302
+#   scripts/restore-test.sh <backup name>    use a backup that already exists
+#   scripts/restore-test.sh clean            remove the copy (the backup stays)
 set -euo pipefail
 
 NS=restore-test
@@ -13,7 +14,7 @@ if [ "${1:-}" = clean ]; then
   kubectl delete storageclass "$SC" --ignore-not-found
   exit
 fi
-[ $# -eq 0 ] || { echo "usage: $0 [clean]" >&2; exit 2; }
+[ $# -le 1 ] || { echo "usage: $0 [backup name | clean]" >&2; exit 2; }
 
 if kubectl get namespace "$NS" >/dev/null 2>&1; then
   echo "A copy is already there. Run: $0 clean" >&2
@@ -22,12 +23,14 @@ fi
 ok=$(kubectl get backuptargets.longhorn.io default -n longhorn-system -o jsonpath='{.status.available}')
 [ "$ok" = true ] || { echo "The Longhorn backup target is not available" >&2; exit 1; }
 
-volume=$(kubectl get pvc uptime-kuma-longhorn -n uptime-kuma -o jsonpath='{.spec.volumeName}')
 image=$(kubectl get deploy uptime-kuma -n uptime-kuma -o jsonpath='{.spec.template.spec.containers[0].image}')
-name=manual-$(date +%Y%m%d-%H%M%S)
+name=${1:-}
+if [ -z "$name" ]; then
+  name=manual-$(date +%Y%m%d-%H%M%S)
+  volume=$(kubectl get pvc uptime-kuma-longhorn -n uptime-kuma -o jsonpath='{.spec.volumeName}')
 
-echo "== snapshot $name"
-kubectl apply -f - <<YAML
+  echo "== snapshot $name"
+  kubectl apply -f - <<YAML
 apiVersion: longhorn.io/v1beta2
 kind: Snapshot
 metadata:
@@ -37,10 +40,10 @@ spec:
   volume: $volume
   createSnapshot: true
 YAML
-kubectl wait -n longhorn-system "snapshots.longhorn.io/$name" --for=jsonpath='{.status.readyToUse}'=true --timeout=120s
+  kubectl wait -n longhorn-system "snapshots.longhorn.io/$name" --for=jsonpath='{.status.readyToUse}'=true --timeout=120s
 
-echo "== backup"
-kubectl apply -f - <<YAML
+  echo "== backup"
+  kubectl apply -f - <<YAML
 apiVersion: longhorn.io/v1beta2
 kind: Backup
 metadata:
@@ -52,11 +55,14 @@ spec:
   labels:
     made-by: restore-test
 YAML
-kubectl wait -n longhorn-system "backups.longhorn.io/$name" --for=jsonpath='{.status.state}'=Completed --timeout=600s
+  kubectl wait -n longhorn-system "backups.longhorn.io/$name" --for=jsonpath='{.status.state}'=Completed --timeout=600s
+fi
 url=$(kubectl get -n longhorn-system "backups.longhorn.io/$name" -o jsonpath='{.status.url}')
 size=$(kubectl get -n longhorn-system "backups.longhorn.io/$name" -o jsonpath='{.status.volumeSize}')
 
-echo "== restore into namespace $NS"
+[ -n "$url" ] || { echo "Backup $name is not finished" >&2; exit 1; }
+
+echo "== restore $name into namespace $NS"
 kubectl create namespace "$NS"
 kubectl apply -f - <<YAML
 apiVersion: storage.k8s.io/v1

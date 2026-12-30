@@ -21,6 +21,8 @@ flowchart LR
 |---|---|
 | `terraform/` | The three VMs, cloned from a cloud-init template |
 | `scripts/bootstrap.sh` | From new VMs to k3s + Argo CD |
+| `scripts/restore-uptime-kuma.sh` | Puts the backed-up data into a new cluster |
+| `docs/rebuild.md` | Delete the whole cluster and bring it back (in Thai) |
 | `argocd/` | One Argo CD application per app |
 | `apps/` | Kubernetes manifests |
 | `certs/` | Public certificate that encrypts secrets (safe to share) |
@@ -86,7 +88,17 @@ terraform apply -parallelism=1
 
 ```bash
 cd ..
-scripts/bootstrap.sh 10.0.0.21 10.0.0.22 10.0.0.23
+BACKUP_TARGET=nfs://10.0.0.9:/srv/longhorn-backup scripts/bootstrap.sh 10.0.0.21 10.0.0.22 10.0.0.23
+export KUBECONFIG=~/.kube/k3s-lab
+```
+
+`BACKUP_TARGET` is given here because its address does not belong in a public repo. Use `none` for no backups.
+
+Uptime Kuma is installed last, so its data can be restored before Argo CD makes an empty disk:
+
+```bash
+scripts/restore-uptime-kuma.sh               # with the data from the newest backup
+kubectl apply -f argocd/uptime-kuma.yaml     # or new and empty
 ```
 
 Using a fork? Change `repoURL` in the files under `argocd/` that point to this repo first.
@@ -112,6 +124,5 @@ Using a fork? Seal your own values: replace `certs/sealed-secrets.pem` with the 
 
 - All three VMs run on one Proxmox node, so losing that node takes down the lab.
 - Uptime Kuma runs as a single pod, so it is down while it moves.
-- The backup target (`backuptargets.longhorn.io/default`) is set by hand, because its address is not kept in this public repo.
 - `scripts/bootstrap.sh` has not yet been run from start to finish on new VMs.
 - Argo CD uses its self-signed certificate.
